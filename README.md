@@ -1,28 +1,66 @@
-# AEGIS-VoIP 🛡️
-## Post-Quantum Secure Voice/Video Communication System
+🛡️ AEGIS-VoIP
 
-A proof-of-concept implementation of quantum-resistant, end-to-end encrypted video calling using WebRTC with hybrid post-quantum cryptography and double-layer encryption.
+Post-Quantum Secure Multi-Peer Voice & Video Communication System
 
----
+AEGIS-VoIP is a browser-based, end-to-end encrypted voice and video communication system designed to remain secure even in a post-quantum threat model.
+It combines modern WebRTC real-time communication with hybrid post-quantum cryptography, double-layer encryption, MITM detection, and a full-mesh multi-peer topology — all without relying on any trusted server.
 
-## 🚀 Features
+This project was developed as an academic proof-of-concept for demonstrating how next-generation cryptography can be integrated into real-time communication systems.
 
-### Security Features
-- **Hybrid Post-Quantum Key Exchange**: X25519 (ECDH) + Kyber-1024 (NIST ML-KEM)
-- **Double-Layer Encryption**: 
-  - Layer 1: WebRTC's built-in DTLS-SRTP
-  - Layer 2: Custom AES-256-GCM via Insertable Streams
-- **MITM Detection**: ZRTP-inspired Short Authentication String (SAS)
-- **Perfect Forward Secrecy**: Each call uses unique ephemeral keys
-- **Manual Signaling**: No server can intercept call metadata
+⸻
 
-### Technical Features
-- Pure browser-based (no plugins/extensions)
-- Peer-to-peer communication via WebRTC
-- Works locally without any server infrastructure
-- Cross-platform (Desktop + Mobile)
+✨ Key Highlights
+	•	🔐 Quantum-Resistant Security using Hybrid Key Exchange (X25519 + Kyber-1024)
+	•	🧠 Defense-in-Depth with Double Encryption (DTLS-SRTP + AES-256-GCM)
+	•	🧩 Multi-Peer Full-Mesh Topology (3–5 participants)
+	•	🛑 Man-in-the-Middle Detection via SAS (ZRTP-inspired)
+	•	🌐 Pure Peer-to-Peer (No signaling server trusted with keys)
+	•	⚡ Browser-Native (No plugins, no extensions)
 
----
+⸻
+
+🎯 Project Goals
+
+The primary objectives of AEGIS-VoIP are:
+	1.	Demonstrate post-quantum secure key establishment in WebRTC
+	2.	Provide end-to-end encryption beyond WebRTC defaults
+	3.	Enable secure multi-party communication without a central server
+	4.	Prevent MITM attacks even during manual signaling
+	5.	Serve as a research-oriented VoIP security reference implementation
+
+⸻
+
+🚀 Features
+
+🔐 Security Features
+	•	Hybrid Post-Quantum Key Exchange
+	•	Classical: X25519 (ECDH)
+	•	Post-Quantum: Kyber-1024 (NIST ML-KEM, Level-5)
+	•	Combined using HKDF-SHA256 to derive a 256-bit master secret
+	•	Double-Layer Encryption
+	•	Layer 1: WebRTC built-in DTLS-SRTP
+	•	Layer 2: Custom AES-256-GCM using WebRTC Insertable Streams
+	•	Provides cryptographic redundancy against protocol downgrade attacks
+	•	Perfect Forward Secrecy
+	•	Each peer connection uses fresh ephemeral keys
+	•	Compromise of one session does not affect others
+	•	MITM Protection
+	•	Short Authentication String (SAS) displayed per peer
+	•	Users verbally verify SAS before accepting the call
+	•	Per-Peer Isolation
+	•	Each peer-to-peer link:
+	•	Has independent keys
+	•	Uses its own encryption worker
+	•	Is cryptographically isolated from other peers
+
+⸻
+
+⚙️ Technical Features
+	•	Full peer-to-peer WebRTC communication
+	•	Multi-peer mesh networking (no SFU / MCU)
+	•	Browser-based UI with dynamic video grid
+	•	Works on desktop and mobile browsers
+	•	No backend, database, or key server required
 
 ## 🔒 Security Architecture
 
@@ -30,6 +68,14 @@ A proof-of-concept implementation of quantum-resistant, end-to-end encrypted vid
 ┌─────────────────────────────────────────────────────────────────┐
 │                    AEGIS-VoIP Security Stack                     │
 ├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  Multi-Peer Mesh Network:                                       │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │ Full Mesh Topology - Each peer connects to all others    │  │
+│  │ - 3 peers = 3 connections (A↔B, A↔C, B↔C)               │  │
+│  │ - Independent key exchange per connection                │  │
+│  │ - Per-peer encryption workers                            │  │
+│  └──────────────────────────────────────────────────────────┘  │
 │                                                                 │
 │  Application Layer:                                              │
 │  ┌──────────────────────────────────────────────────────────┐  │
@@ -76,7 +122,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
+Open `http://localhost:"PORT NUMBER"` in your browser.
 
 ### Cross-Device Testing
 
@@ -88,14 +134,14 @@ npm run dev
 ngrok http [port-number-from-npm-run-dev]
 ```
 
-Use the generated `*.ngrok.*` URL on **both** devices.
+Use the generated `*.ngrok.*` URL on **all** devices.
 Make sure that ngrok has been previously already configured, if not, then configure it first.
 
 ---
 
-## 📞 Making a Secure Call
+## 📞 Making a Secure Multi-Peer Call
 
-### Step-by-Step
+### Two Peers (Basic Call)
 
 1. **Initiator (Peer A):**
    - Open the application
@@ -119,6 +165,39 @@ Make sure that ngrok has been previously already configured, if not, then config
    - If codes match, click **"Accept"**
    - ✅ Call is now quantum-secure with double encryption!
 
+### Adding a Third Peer (3+ Participants)
+
+For a full mesh with 3 participants, you need 3 connections total:
+
+5. **Peer A adds Peer C:**
+   - Click **"➕ Add Peer"**
+   - Share the new Offer token with Peer C
+   - Peer C clicks **"Join Call"** and follows steps 2-4
+   - Verify SAS with Peer C
+
+6. **Peer B adds Peer C:**
+   - Click **"➕ Add Peer"**
+   - Share the Offer token with Peer C
+   - Peer C clicks **"Join Call"** and follows steps 2-4
+   - Verify SAS with Peer C
+
+Now all three peers are connected with quantum-secure encryption!
+
+### Mesh Topology Diagram
+
+```
+    For 3 Participants:              For 4 Participants:
+    
+         A                               A ─────── B
+        / \                              │ \     / │
+       /   \                             │   \ /   │
+      B ─── C                            │   / \   │
+                                         │ /     \ │
+    3 connections needed                 D ─────── C
+                                        
+                                        6 connections needed
+```
+
 ---
 
 ## 🔐 Threat Model
@@ -127,10 +206,11 @@ Make sure that ngrok has been previously already configured, if not, then config
 | Threat | Protection |
 |--------|------------|
 | Quantum Attacks | Hybrid PQC (X25519 + Kyber-1024) |
-| Man-in-the-Middle | SAS verification detects active attackers |
+| Man-in-the-Middle | SAS verification for each peer connection |
 | Passive Eavesdropping | Double encryption prevents wiretapping |
 | Server Compromise | Manual signaling - no server has keys |
 | DTLS Downgrade | Second encryption layer provides defense-in-depth |
+| Compromised Peer | Each peer-to-peer link has independent keys |
 
 ### Out of Scope
 - Endpoint compromise (malware on device)
@@ -150,6 +230,7 @@ Make sure that ngrok has been previously already configured, if not, then config
 | Layer 1 Encryption | DTLS-SRTP (AES-128/256) |
 | Layer 2 Encryption | AES-256-GCM |
 | SAS Entropy | 20 bits (Base32) / 16 bits (PGP words) |
+| Max Participants | 5 (configurable) |
 
 ---
 
@@ -176,12 +257,13 @@ Make sure that ngrok has been previously already configured, if not, then config
 | Component | Technology |
 |-----------|------------|
 | Frontend | Vanilla JavaScript (ES6+) |
-| Styling | Pico.css |
+| Styling | Pico.css + Custom CSS |
 | Build Tool | Vite |
 | Classical Crypto | libsodium-wrappers (X25519) |
 | Post-Quantum Crypto | kyber-crystals (Kyber-1024) |
 | Symmetric Crypto | WebCrypto API (AES-GCM) |
 | Real-time Comm | WebRTC APIs |
+| Network Topology | Full Mesh P2P |
 
 ---
 
@@ -189,14 +271,14 @@ Make sure that ngrok has been previously already configured, if not, then config
 
 ```
 aegis-voip/
-├── index.html          # Main UI with modals
+├── index.html          # Main UI with multi-peer video grid
 ├── package.json        # Dependencies
 ├── vite.config.js      # Dev server config
 ├── src/
-│   ├── app.js          # Main application logic
+│   ├── app.js          # Multi-peer mesh networking logic
 │   ├── crypto.js       # Hybrid PQC implementation
-│   ├── worker.js       # Frame encryption worker
-│   └── style.css       # UI styling
+│   ├── worker.js       # Per-peer frame encryption worker
+│   └── style.css       # Responsive video grid styling
 └── papers/             # Research references
 ```
 
@@ -208,6 +290,20 @@ aegis-voip/
 - [x] Day 2: Hybrid Post-Quantum Key Exchange (X25519 + Kyber)
 - [x] Day 3: MITM Detection via SAS Verification
 - [x] Day 4: Double-Layer Encryption & Polish
+- [x] Day 5: Multi-Peer Mesh Network Support (3-5 participants)
+
+---
+
+## 🔧 Configuration
+
+You can adjust the maximum number of peers in `src/app.js`:
+
+```javascript
+const CONFIG = {
+    // ...
+    maxPeers: 4 // Maximum remote peers (total 5 participants including self)
+};
+```
 
 ---
 

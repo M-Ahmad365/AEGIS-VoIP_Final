@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AEGIS-VoIP | Secure Communication</title>
+    <title>AEGIS-VoIP | Multi-Peer Secure Communication</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
     <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -15,6 +15,7 @@
                 <li><strong>🛡️ AEGIS-VoIP</strong></li>
             </ul>
             <ul>
+                <li id="peer-count">1 participant</li>
                 <li id="connection-state">Not Connected</li>
                 <li>
                     <span id="security-indicator" class="indicator disconnected" title="Security Status">
@@ -25,24 +26,18 @@
             </ul>
         </nav>
 
-        <!-- Video Display Area -->
+        <!-- Video Display Area - Dynamic Grid -->
         <section id="video-section">
-            <div id="videos">
-                <figure class="video-container">
+            <div id="videos-grid" class="grid-1">
+                <!-- Local Video (always present) -->
+                <figure class="video-container local-video-container" id="local-video-container">
                     <video id="localVideo" autoplay muted playsinline></video>
                     <figcaption>
                         <span class="video-label">You (Local)</span>
+                        <span class="peer-status local">●</span>
                     </figcaption>
                 </figure>
-                <figure class="video-container">
-                    <video id="remoteVideo" autoplay playsinline></video>
-                    <figcaption>
-                        <span class="video-label">Remote Peer</span>
-                    </figcaption>
-                    <div id="remote-placeholder">
-                        <span>Waiting for connection...</span>
-                    </div>
-                </figure>
+                <!-- Remote videos will be dynamically added here -->
             </div>
         </section>
 
@@ -54,6 +49,9 @@
                 </button>
                 <button id="joinCallBtn" class="secondary">
                     📲 Join Call
+                </button>
+                <button id="addPeerBtn" class="outline hidden" title="Add another participant">
+                    ➕ Add Peer
                 </button>
                 <button id="hangupBtn" class="contrast" disabled>
                     ❌ Hang Up
@@ -74,37 +72,65 @@
         <!-- Instructions Panel -->
         <section id="instructions-section">
             <details open>
-                <summary>📋 How to Use (Manual Signaling)</summary>
+                <summary>📋 How to Use (Multi-Peer Manual Signaling)</summary>
                 <div class="instructions-content">
-                    <div class="instruction-step">
-                        <span class="step-number">1</span>
-                        <div>
-                            <strong>Peer A:</strong> Click "Create Call" to generate an Offer token
+                    <div class="instruction-group">
+                        <h4>First Connection (2 Peers)</h4>
+                        <div class="instruction-step">
+                            <span class="step-number">1</span>
+                            <div>
+                                <strong>Peer A:</strong> Click "Create Call" to generate an Offer token
+                            </div>
+                        </div>
+                        <div class="instruction-step">
+                            <span class="step-number">2</span>
+                            <div>
+                                <strong>Peer A:</strong> Copy the Offer token and send it to Peer B
+                            </div>
+                        </div>
+                        <div class="instruction-step">
+                            <span class="step-number">3</span>
+                            <div>
+                                <strong>Peer B:</strong> Click "Join Call" and paste the Offer token
+                            </div>
+                        </div>
+                        <div class="instruction-step">
+                            <span class="step-number">4</span>
+                            <div>
+                                <strong>Peer B:</strong> Copy the Answer token and send it back to Peer A
+                            </div>
+                        </div>
+                        <div class="instruction-step">
+                            <span class="step-number">5</span>
+                            <div>
+                                <strong>Both:</strong> Verify the SAS code verbally and click Accept
+                            </div>
                         </div>
                     </div>
-                    <div class="instruction-step">
-                        <span class="step-number">2</span>
-                        <div>
-                            <strong>Peer A:</strong> Copy the Offer token and send it to Peer B
+                    <div class="instruction-group">
+                        <h4>Adding More Peers (3+ Participants)</h4>
+                        <div class="instruction-step">
+                            <span class="step-number">6</span>
+                            <div>
+                                <strong>Any connected peer:</strong> Click "➕ Add Peer" to invite another participant
+                            </div>
+                        </div>
+                        <div class="instruction-step">
+                            <span class="step-number">7</span>
+                            <div>
+                                <strong>New peer:</strong> Click "Join Call" and follow steps 3-5
+                            </div>
+                        </div>
+                        <div class="instruction-step">
+                            <span class="step-number">8</span>
+                            <div>
+                                <strong>Repeat:</strong> Each existing peer should add the new peer for full mesh connectivity
+                            </div>
                         </div>
                     </div>
-                    <div class="instruction-step">
-                        <span class="step-number">3</span>
-                        <div>
-                            <strong>Peer B:</strong> Click "Join Call" and paste the Offer token
-                        </div>
-                    </div>
-                    <div class="instruction-step">
-                        <span class="step-number">4</span>
-                        <div>
-                            <strong>Peer B:</strong> Copy the Answer token and send it back to Peer A
-                        </div>
-                    </div>
-                    <div class="instruction-step">
-                        <span class="step-number">5</span>
-                        <div>
-                            <strong>Peer A:</strong> Paste the Answer token to establish connection
-                        </div>
+                    <div class="info-box">
+                        <strong>ℹ️ Mesh Topology:</strong> Each participant connects directly to every other participant. 
+                        For 3 peers, you need 3 connections total (A↔B, A↔C, B↔C).
                     </div>
                 </div>
             </details>
@@ -119,7 +145,7 @@
             </details>
         </section>
 
-        <!-- Modal for Signaling: Create Call (Peer A - Step 1) -->
+        <!-- Modal for Signaling: Create Call (Initiator) -->
         <dialog id="offer-modal">
             <article>
                 <header>
@@ -143,7 +169,7 @@
             </article>
         </dialog>
 
-        <!-- Modal for Signaling: Join Call (Peer B) -->
+        <!-- Modal for Signaling: Join Call (Responder) -->
         <dialog id="join-modal">
             <article>
                 <header>
@@ -161,7 +187,7 @@
             </article>
         </dialog>
 
-        <!-- Modal for Answer Display (Peer B - Step 2) -->
+        <!-- Modal for Answer Display (Responder) -->
         <dialog id="answer-modal">
             <article>
                 <header>
@@ -182,13 +208,38 @@
             </article>
         </dialog>
 
-        <!-- Modal for SAS Verification (Day 3) -->
+        <!-- Modal for Adding Additional Peers -->
+        <dialog id="add-peer-modal">
+            <article>
+                <header>
+                    <a href="#" aria-label="Close" class="close" data-close-modal></a>
+                    <h2>➕ Add New Participant</h2>
+                </header>
+                <p>Share this Offer token with the new participant:</p>
+                <div class="token-container">
+                    <textarea id="new-offer-display" readonly rows="6" placeholder="Generating offer..."></textarea>
+                    <button id="copy-new-offer-btn" class="outline">📋 Copy to Clipboard</button>
+                </div>
+                <hr>
+                <p>Once they send back their Answer token, paste it here:</p>
+                <div class="token-container">
+                    <textarea id="new-answer-input" rows="4" placeholder="Paste Answer token here..."></textarea>
+                </div>
+                <footer>
+                    <button id="cancel-add-peer-btn" class="secondary" data-close-modal>Cancel</button>
+                    <button id="connect-new-peer-btn" class="primary">🔗 Connect</button>
+                </footer>
+            </article>
+        </dialog>
+
+        <!-- Modal for SAS Verification -->
         <dialog id="sas-modal">
             <article>
                 <header>
                     <h2>🔒 Security Verification</h2>
                 </header>
-                <p>Verbally compare this Short Authentication String (SAS) with your peer. If it matches exactly, click Accept to secure the call.</p>
+                <p>Verifying connection with <strong id="sas-peer-name">Peer</strong></p>
+                <p>Verbally compare this Short Authentication String (SAS) with your peer. If it matches exactly, click Accept.</p>
                 <div id="sas-display">
                     <span id="sas-code">----</span>
                 </div>
@@ -207,8 +258,8 @@
     <footer class="container">
         <small>
             <span>AEGIS-VoIP Proof of Concept</span> • 
-            <span>Post-Quantum Secure Communication</span> •
-            <span id="version">v1.0.0</span>
+            <span>Post-Quantum Secure Multi-Peer Communication</span> •
+            <span id="version">v2.0.0</span>
         </small>
     </footer>
 
